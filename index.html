@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#181824">
+<title>にじなな 所持率チェッカー</title>
+<style>
+:root{--bg:#101018;--panel:#1b1b28;--panel2:#242438;--line:#35354a;--text:#f5f4fa;--muted:#aaa8bd;--accent:#c5a7ff;--good:#82d9b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+header{padding:22px 16px 16px;background:linear-gradient(135deg,#30264b,#1b1b2a)}h1{font-size:21px;margin:0 0 6px}header p{margin:0;color:#d4cde5;font-size:12px}
+main{max-width:850px;margin:auto;padding:14px 12px 90px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:22px;display:block;margin-top:4px}.bar{height:9px;border-radius:9px;background:#38384b;overflow:hidden;margin-top:10px}.bar span{display:block;height:100%;background:linear-gradient(90deg,#a88bea,#75d6bb);width:0}
+.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab,button,select,input{font:inherit}.tab{white-space:nowrap;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 13px;border-radius:99px}.tab.active{background:#51416f;border-color:#9e82d4}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.controls input,.controls select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
+.section-title{font-size:14px;color:var(--muted);margin:15px 2px 8px}.card{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:7px}.symbol{width:42px;height:54px;border-radius:7px;background:linear-gradient(145deg,#39304f,#262638);display:flex;align-items:center;justify-content:center;font-size:11px;color:#d8c6ff;flex-shrink:0;text-align:center}.info{flex:1;min-width:0}.name{font-weight:650;font-size:14px;overflow-wrap:anywhere}.meta{color:var(--muted);font-size:11px;margin-top:4px}.count{display:flex;align-items:center;gap:6px}.count button{width:32px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:white;font-size:18px}.count b{min-width:20px;text-align:center;font-size:14px}.empty{padding:25px;text-align:center;color:var(--muted);background:var(--panel);border-radius:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.action{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 12px;border-radius:10px;font-size:12px}.action.primary{background:#51416f;border-color:#8069a7}.notice{font-size:12px;line-height:1.6;color:var(--muted);margin-top:12px}.source{font-size:11px;color:var(--muted);margin-top:16px}a{color:#cbb5ff}
+@media(min-width:620px){.stats{grid-template-columns:repeat(3,1fr)}.controls{grid-template-columns:2fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>にじさんじ 7Colors カードゲーム</h1><p>所持率チェッカー / スマホ対応・端末内保存</p></header>
+<main>
+  <div class="stats">
+    <div class="stat"><small>登録カード</small><strong id="total">0</strong></div>
+    <div class="stat"><small>所持カード種類</small><strong id="owned">0</strong></div>
+    <div class="stat"><small>所持率</small><strong id="rate">0%</strong></div>
+  </div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;font-size:12px"><span>コレクション進捗</span><span id="progressText">0 / 0</span></div><div class="bar"><span id="progress"></span></div></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="all">すべて</button>
+    <button class="tab" data-tab="BP01">BP01</button>
+    <button class="tab" data-tab="SD01">SD01</button>
+    <button class="tab" data-tab="SD02">SD02</button>
+    <button class="tab" data-tab="SD03">SD03</button>
+    <button class="tab" data-tab="SD04">SD04</button>
+    <button class="tab" data-tab="promo">PR・その他</button>
+    <button class="tab" data-tab="custom">自分で追加</button>
+  </div>
+  <div class="controls">
+    <input id="search" placeholder="カード名・品番で検索">
+    <select id="kind"><option value="">すべての種類</option><option>ライバー</option><option>イベント</option><option>ステージ</option><option>チャンネル</option></select>
+    <select id="filter"><option value="all">すべて表示</option><option value="owned">所持あり</option><option value="missing">未所持</option></select>
+  </div>
+  <div id="list"></div>
+  <section class="panel" style="margin-top:16px">
+    <div class="section-title" style="margin-top:0">カードを追加</div>
+    <div class="controls">
+      <input id="newCode" placeholder="品番（例 NJ-BP01-001）">
+      <input id="newName" placeholder="カード名">
+      <select id="newSet"><option>BP01</option><option>SD01</option><option>SD02</option><option>SD03</option><option>SD04</option><option>PR・その他</option></select>
+    </div>
+    <div class="controls">
+      <select id="newKind"><option>ライバー</option><option>イベント</option><option>ステージ</option><option>チャンネル</option></select>
+      <button class="action primary" id="addCard">カードを登録</button>
+    </div>
+    <div class="notice">公開カード一覧のデータを照合しながら、追加カードやプロモを登録できます。カード番号・名称が未確認のカードは推測で登録していません。</div>
+  </section>
+  <div class="actions">
+    <button class="action primary" id="exportImage">所持率を画像で保存</button>
+    <button class="action" id="export">所持データを書き出す</button>
+    <button class="action" id="importBtn">バックアップを読み込む</button>
+    <button class="action" id="reset">所持数をすべてリセット</button>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+  <div class="source">カード情報の確認先：<a href="https://nijinana.kognis.jp/card/" target="_blank" rel="noopener">にじなな非公式カード一覧</a><br>この試作版は所持管理用です。カード画像・全カードの正確な品番照合は未完了です。</div>
+</main>
+<script>
+const STORAGE="nijinana_collection_v1";
+let cards=[
+{code:"NJ-BP01-001",name:"剣持刀也",set:"BP01",kind:"チャンネル"},
+{code:"NJ-BP01-001（CH★★）",name:"剣持刀也（CH★★）",set:"BP01",kind:"チャンネル"},
+{code:"NJ-BP01-002",name:"でびでび・でびる",set:"BP01",kind:"チャンネル"},
+{code:"NJ-BP01-002（CH★★）",name:"でびでび・でびる（CH★★）",set:"BP01",kind:"チャンネル"},
+{code:"NJ-BP01-003",name:"家長むぎ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-004",name:"家長むぎ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-005",name:"剣持刀也",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-006",name:"剣持刀也",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-007",name:"剣持刀也",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-007b",name:"剣持刀也（別仕様）",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-008b",name:"剣持刀也（別仕様）",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-009",name:"剣持刀也",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-010",name:"シェリン・バーガンディ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-011",name:"シェリン・バーガンディ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-012",name:"鷹宮リオン",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-013",name:"鷹宮リオン",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-014",name:"鷹宮リオン",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-015",name:"鷹宮リオン",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-015b",name:"鷹宮リオン（別仕様）",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-016",name:"月ノ美兎",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-016s",name:"月ノ美兎（別仕様）",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-017",name:"でびでび・でびる",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-018",name:"でびでび・でびる",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-019",name:"でびでび・でびる",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-019b",name:"でびでび・でびる（別仕様）",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-021",name:"伏見ガク",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-022",name:"伏見ガク",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-023",name:"夕陽リリ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-024",name:"夕陽リリ",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-025",name:"レン ゾット",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-026",name:"レン ゾット",set:"BP01",kind:"ライバー"},
+{code:"NJ-BP01-027",name:"寝かしつけ",set:"BP01",kind:"イベント"},
+{code:"NJ-BP01-028",name:"月夜にかかる魔法",set:"BP01",kind:"イベント"},
+{code:"NJ-BP01-029",name:"あくまのす",set:"BP01",kind:"ステージ"},
+{code:"NJ-SD01-001",name:"月ノ美兎",set:"SD01",kind:"チャンネル"},
+{code:"NJ-SD01-002",name:"静凛",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-003",name:"静凛",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-004",name:"静凛",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-005",name:"静凛",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-006",name:"月ノ美兎",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-007",name:"月ノ美兎",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-008",name:"月ノ美兎",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-009",name:"月ノ美兎",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-010",name:"樋口楓",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-011",name:"樋口楓",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-012",name:"樋口楓",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD01-013",name:"樋口楓",set:"SD01",kind:"ライバー"},
+{code:"NJ-SD02-004",name:"イブラヒム",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-005",name:"イブラヒム",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-006",name:"エクス・アルビオ",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-007",name:"エクス・アルビオ",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-008",name:"エクス・アルビオ",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-009",name:"エクス・アルビオ",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-010",name:"葛葉",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-011",name:"葛葉",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-012",name:"葛葉",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-013",name:"葛葉",set:"SD02",kind:"ライバー"},
+{code:"NJ-SD02-014",name:"遊戯開始",set:"SD02",kind:"イベント"},
+{code:"NJ-SD04-001",name:"加賀美ハヤト",set:"SD04",kind:"チャンネル"},
+{code:"NJ-SD04-002",name:"加賀美ハヤト",set:"SD04",kind:"ライバー"},
+{code:"NJ-SD04-003",name:"加賀美ハヤト",set:"SD04",kind:"ライバー"},
+{code:"NJ-SD04-004",name:"加賀美ハヤト",set:"SD04",kind:"ライバー"},
+{code:"NJ-SD04-005",name:"加賀美ハヤト",set:"SD04",kind:"ライバー"},
+{code:"NJ-SD04-006",name:"葉加瀬冬雪",set:"SD04",kind:"ライバー"},
+{code:"NJ-SD04-007",name:"葉加瀬冬雪",set:"SD04",kind:"ライバー"}
+];
+let counts={};try{counts=JSON.parse(localStorage.getItem(STORAGE)||"{}")}catch(e){}
+let tab="all";
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(STORAGE,JSON.stringify(counts));render()}
+function listCards(){return cards.filter(c=>(tab==="all"||c.set===tab||(tab==="promo"&&c.set==="PR・その他")||(tab==="custom"&&c.custom))&&(!$("search").value||(`${c.code} ${c.name}`).toLowerCase().includes($("search").value.toLowerCase()))&&(!$("kind").value||c.kind===$("kind").value)&&($("filter").value==="all"||($("filter").value==="owned"?(counts[c.code]||0)>0:(counts[c.code]||0)===0)))}
+function render(){
+let owned=cards.filter(c=>(counts[c.code]||0)>0).length, rate=cards.length?Math.round(owned/cards.length*100):0;
+$("total").textContent=cards.length;$("owned").textContent=owned;$("rate").textContent=rate+"%";$("progressText").textContent=owned+" / "+cards.length;$("progress").style.width=rate+"%";
+let arr=listCards();$("list").innerHTML=arr.length?arr.map(c=>`<div class="card"><div class="symbol">${c.set}</div><div class="info"><div class="name">${esc(c.name)}</div><div class="meta">${esc(c.code)} ・ ${c.kind}</div></div><div class="count"><button aria-label="減らす" data-dec="${esc(c.code)}">−</button><b>${counts[c.code]||0}</b><button aria-label="増やす" data-inc="${esc(c.code)}">＋</button></div></div>`).join(""):`<div class="empty">該当するカードがありません。</div>`;
+document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{let k=b.dataset.inc;counts[k]=(counts[k]||0)+1;save()});
+document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{let k=b.dataset.dec;counts[k]=Math.max(0,(counts[k]||0)-1);save()});
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");tab=b.dataset.tab;render()});
+["search","kind","filter"].forEach(id=>$(id).addEventListener("input",render));
+$("addCard").onclick=()=>{let code=$("newCode").value.trim(),name=$("newName").value.trim();if(!code||!name){alert("品番とカード名を入力してください");return}if(cards.some(c=>c.code===code)){alert("同じ品番が登録済みです");return}cards.push({code,name,set:$("newSet").value,kind:$("newKind").value,custom:true});$("newCode").value="";$("newName").value="";save()};
+$("export").onclick=()=>{let blob=new Blob([JSON.stringify({version:1,counts,cards:cards.filter(c=>c.custom)},null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nijinana-backup.json";a.click();URL.revokeObjectURL(a.href)};
+$("exportImage").onclick=()=>{
+  const sets=["BP01","SD01","SD02","SD03","SD04","PR・その他"];
+  const total=cards.length, owned=cards.filter(c=>(counts[c.code]||0)>0).length;
+  const canvas=document.createElement("canvas"), ctx=canvas.getContext("2d");
+  canvas.width=1080; canvas.height=760;
+  const grad=ctx.createLinearGradient(0,0,1080,760);grad.addColorStop(0,"#211b34");grad.addColorStop(1,"#101820");
+  ctx.fillStyle=grad;ctx.fillRect(0,0,1080,760);
+  ctx.fillStyle="#f5f4fa";ctx.font="bold 48px sans-serif";ctx.fillText("にじさんじ 7Colors",64,88);
+  ctx.fillStyle="#c9bddf";ctx.font="24px sans-serif";ctx.fillText("カード所持率レポート",66,130);
+  ctx.fillStyle="#29263b";ctx.beginPath();ctx.roundRect(60,170,960,230,28);ctx.fill();
+  const rate=total?Math.round(owned/total*100):0;
+  ctx.fillStyle="#bda2ff";ctx.font="bold 100px sans-serif";ctx.fillText(rate+"%",100,300);
+  ctx.fillStyle="#f5f4fa";ctx.font="bold 32px sans-serif";ctx.fillText("所持カード種類",510,245);
+  ctx.font="bold 48px sans-serif";ctx.fillText(owned+" / "+total,510,315);
+  ctx.fillStyle="#aaa8bd";ctx.font="22px sans-serif";ctx.fillText("※所持枚数ではなく、1枚以上所持しているカードの種類で集計",100,365);
+  ctx.fillStyle="#f5f4fa";ctx.font="bold 30px sans-serif";ctx.fillText("セット別進捗",64,470);
+  sets.forEach((set,i)=>{
+    const group=cards.filter(c=>c.set===set), got=group.filter(c=>(counts[c.code]||0)>0).length;
+    const x=64+(i%2)*500,y=510+Math.floor(i/2)*76, r=group.length?Math.round(got/group.length*100):0;
+    ctx.fillStyle="#dcd8e8";ctx.font="bold 22px sans-serif";ctx.fillText(set,x,y);
+    ctx.fillStyle="#3a374c";ctx.beginPath();ctx.roundRect(x,y+14,390,13,7);ctx.fill();
+    ctx.fillStyle="#9e83dc";ctx.beginPath();ctx.roundRect(x,y+14,390*r/100,13,7);ctx.fill();
+    ctx.fillStyle="#c9c5d4";ctx.font="20px sans-serif";ctx.fillText(group.length?`${got}/${group.length} (${r}%)`:"未登録",x+405,y+31);
+  });
+  ctx.fillStyle="#88869a";ctx.font="18px sans-serif";ctx.fillText("nijinana collection tracker",64,730);
+  const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="nijinana-collection-rate.png";document.body.appendChild(a);a.click();a.remove();
+};
+$("importBtn").onclick=()=>$("file").click();
+$("file").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());counts=d.counts||{};(d.cards||[]).forEach(c=>{if(!cards.some(x=>x.code===c.code))cards.push({...c,custom:true})});save();alert("バックアップを読み込みました")}catch(err){alert("ファイルを読み込めませんでした")}};
+$("reset").onclick=()=>{if(confirm("所持数をすべて0にします。よろしいですか？")){counts={};save()}};
+render();
+</script>
+</body></html>
